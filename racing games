@@ -1,0 +1,77 @@
+from ursina import *
+from random import uniform
+
+app = Ursina()
+
+# ----- PLAYER CAR -----
+player = Entity(
+    model='cube',
+    color=color.azure,
+    scale=(1, 0.5, 2),
+    position=(0, 0, 0)
+)
+
+camera.position = (0, 10, -20)
+camera.rotation_x = 30
+
+# ----- ROAD -----
+road = Entity(
+    model='cube',
+    scale=(10, 0.1, 200),
+    color=color.gray,
+    position=(0, -0.5, 90)
+)
+
+# ----- ENEMY CARS -----
+enemies = []
+for i in range(10):
+    e = Entity(
+        model='cube',
+        color=color.red,
+        scale=(1, 0.5, 2),
+        position=(uniform(-3, 3), 0, uniform(20, 180))
+    )
+    enemies.append(e)
+
+speed = 0.2
+player_speed = 0.3
+game_over = False
+
+# ----- UPDATE LOOP -----
+def update():
+    global game_over
+
+    if game_over:
+        return
+
+    # Player movement
+    if held_keys['a']:
+        player.x -= player_speed
+    if held_keys['d']:
+        player.x += player_speed
+
+    # Keep inside road
+    player.x = clamp(player.x, -4, 4)
+
+    # Move enemies toward the player
+    for e in enemies:
+        e.z -= speed
+
+        # Respawn enemy ahead when it passes behind player
+        if e.z < -10:
+            e.z = uniform(60, 150)
+            e.x = uniform(-3, 3)
+
+        # Collision detection
+        if distance(player.position, e.position) < 1.2:
+            print("CRASH! GAME OVER!")
+            game_over = True
+            player.color = color.yellow
+
+    # Move road so it looks endless
+    road.z -= speed
+    if road.z < -10:
+        road.z = 90
+
+
+app.run()
